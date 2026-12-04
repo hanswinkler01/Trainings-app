@@ -339,6 +339,15 @@ body {
 
   <div id="history-view">
     <div class="history-list" id="history-list"></div>
+    <button class="btn" style="margin:12px 16px;" onclick="toggleExport()">Verlauf exportieren (JSON)</button>
+    <div id="export-box" style="display:none; margin:0 16px 12px;">
+      <textarea id="export-text" readonly rows="6" style="width:100%; background:#0d1b3e; color:#F0F0F0; border:1px solid #2a2a4a; border-radius:6px; padding:8px; font-size:11px;"></textarea>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button class="btn" onclick="copyExport()">Kopieren</button>
+        <button class="btn" onclick="downloadExport()">Als Datei laden</button>
+      </div>
+      <div id="export-msg" style="color:#e94560; font-size:12px; margin-top:6px;"></div>
+    </div>
   </div>
 
   <div id="history-detail-view" style="display:none;">
@@ -680,6 +689,37 @@ if ('serviceWorker' in navigator) {
 }
 
 init();
+
+// ── Daten-Export (für Migration in die neue App) ──
+function toggleExport() {
+  const box = document.getElementById('export-box');
+  const show = box.style.display === 'none';
+  box.style.display = show ? 'block' : 'none';
+  if (show) {
+    const data = getData();
+    document.getElementById('export-text').value = JSON.stringify(data, null, 2);
+    document.getElementById('export-msg').textContent = data.length + ' Einheiten exportiert.';
+  }
+}
+function copyExport() {
+  const t = document.getElementById('export-text');
+  t.select();
+  navigator.clipboard?.writeText(t.value).then(
+    () => { document.getElementById('export-msg').textContent = 'In Zwischenablage kopiert.'; },
+    () => { document.execCommand('copy'); document.getElementById('export-msg').textContent = 'Kopiert (Fallback).'; }
+  );
+}
+function downloadExport() {
+  const blob = new Blob([document.getElementById('export-text').value], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'training_data_' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
 </script>
+</body>
+
+
 </body>
 </html>
